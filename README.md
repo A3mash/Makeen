@@ -10,7 +10,7 @@ Turn any PDF or text into quizzes, fix your weak spots, and remember what you le
 [![CI](https://github.com/A3mash/Makeen/actions/workflows/ci.yml/badge.svg)](https://github.com/A3mash/Makeen/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![TypeScript](https://img.shields.io/badge/TypeScript-blue?logo=typescript&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8)
 
 [English](#english) · [العربية](#العربية)
