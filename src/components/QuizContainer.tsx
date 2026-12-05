@@ -33,6 +33,13 @@ export default function QuizContainer({ initialQuestions, onComplete, onExit }: 
 
   // PDF Viewer State
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+
+  // Cleanup object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    };
+  }, [pdfUrl]);
   const [showPdf, setShowPdf] = useState(false);
   const [isPdfLoading, setIsPdfLoading] = useState(false);
 
@@ -264,13 +271,6 @@ export default function QuizContainer({ initialQuestions, onComplete, onExit }: 
       setShowPdf(true);
     }
   };
-
-  // Cleanup object URL on unmount
-  useEffect(() => {
-    return () => {
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    };
-  }, [pdfUrl]);
 
   return (
     <div className="flex h-full bg-background font-body-md text-on-background w-full animate-entrance overflow-hidden">

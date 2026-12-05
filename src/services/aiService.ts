@@ -1,65 +1,28 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { Question } from './db';
 
-// Collect all configured API keys from environment
-const rawKeys = [
-  import.meta.env.VITE_GEMINI_API_KEY,
-  import.meta.env.VITE_GEMINI_API_KEY_1,
-  import.meta.env.VITE_GEMINI_API_KEY_2,
-  import.meta.env.VITE_GEMINI_API_KEY_3,
-  import.meta.env.VITE_GEMINI_API_KEY_4,
-  import.meta.env.VITE_GEMINI_API_KEY_5,
-].filter((k): k is string => Boolean(k && k.trim() !== '' && k !== 'your_api_key_here'));
+/**
+ * All AI calls go through our own `/api/generate` endpoint (see `server/generate.ts`),
+ * so no API key is ever shipped to the browser.
+ */
+type GeminiModel = 'gemini-flash-latest' | 'gemini-pro-latest';
 
-if (rawKeys.length === 0) {
-  throw new Error("لم يتم العثور على أي مفتاح Gemini API. يرجى إضافة VITE_GEMINI_API_KEY في Vercel أو ملف .env");
-}
-
-let currentKeyIndex = 0;
-
-function getGenAIModel(modelName: string = "gemini-flash-latest", temperature: number = 0.2) {
-  const activeKey = rawKeys[currentKeyIndex % rawKeys.length];
-  const genAI = new GoogleGenerativeAI(activeKey);
-  return genAI.getGenerativeModel({
-    model: modelName,
-    generationConfig: { temperature }
+async function generateText(prompt: string, temperature = 0.2, model: GeminiModel = 'gemini-flash-latest'): Promise<string> {
+  const response = await fetch('/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, temperature, model }),
   });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.error || `فشل الاتصال بالخادم (${response.status})`);
+  }
+  return data.text as string;
 }
 
-function rotateApiKey() {
-  if (rawKeys.length > 1) {
-    currentKeyIndex = (currentKeyIndex + 1) % rawKeys.length;
-    console.warn(`Rotating to API Key index ${currentKeyIndex}...`);
-  }
-}
-
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-async function executeWithRetry<T>(apiCall: () => Promise<T>, maxRetries = 3): Promise<T> {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await apiCall();
-    } catch (error: any) {
-      const isRateLimit = error.status === 429 || 
-                          error.message?.includes('429') || 
-                          error.message?.includes('Quota') ||
-                          error.message?.includes('exceeded');
-                          
-      if (isRateLimit) {
-        if (i < maxRetries - 1) {
-          rotateApiKey();
-          const delay = 5000 * (i + 1); // Short delay if rotating
-          console.warn(`Rate limit hit (429). Rotating key and waiting ${delay/1000}s (Attempt ${i + 1}/${maxRetries})...`);
-          await sleep(delay);
-        } else {
-          throw new Error("نفد الرصيد اليومي لمفتاح (Gemini API) الحالي. إذا أضفت مفاتيح جديدة في Vercel، يرجى العمل بـ Redeploy لإعادة بناء الموقع بالمفاتيح الجديدة.");
-        }
-      } else {
-        throw error;
-      }
-    }
-  }
-  throw new Error("Maximum retries exceeded");
+/** Gemini sometimes wraps JSON in markdown fences; strip them before parsing. */
+export function parseJsonResponse<T>(text: string): T {
+  return JSON.parse(text.replace(/```json\n?|\n?```/g, '').trim()) as T;
 }
 
 // Schema to enforce JSON structure from Gemini
@@ -94,15 +57,7 @@ ${chunkedText}
   `;
 
   try {
-    // Model is created INSIDE the retry callback so it uses the rotated key
-    const result = await executeWithRetry(() => getGenAIModel("gemini-flash-latest", 0.2).generateContent(prompt));
-    let responseText = result.response.text();
-    
-    // Strip markdown JSON blocks if present
-    responseText = responseText.replace(/```json\n?|\n?```/g, '').trim();
-
-    // Parse the strict JSON response
-    const parsedData = JSON.parse(responseText);
+    const parsedData = parseJsonResponse<any[]>(await generateText(prompt, 0.2));
     
     // Map parsed AI output to the IndexedDB Question interface
     return parsedData.map((item: any) => ({
@@ -160,10 +115,7 @@ ${remediationSchemaDescription}
   `;
 
   try {
-    const result = await executeWithRetry(() => getGenAIModel("gemini-flash-latest", 0.3).generateContent(prompt));
-    let responseText = result.response.text();
-    responseText = responseText.replace(/```json\n?|\n?```/g, '').trim();
-    return JSON.parse(responseText) as RemediationResult;
+    return parseJsonResponse<RemediationResult>(await generateText(prompt, 0.3));
   } catch (error: any) {
     console.error("Remediation Error:", error);
     throw new Error(`حدث خطأ أثناء معالجة الفجوة: ${error.message || error}`);
@@ -186,10 +138,7 @@ ${textChunk.substring(0, 1000)}
   `;
 
   try {
-    const result = await executeWithRetry(() => getGenAIModel("gemini-flash-latest", 0.3).generateContent(prompt));
-    let responseText = result.response.text();
-    responseText = responseText.replace(/```json\n?|\n?```/g, '').trim();
-    return JSON.parse(responseText);
+    return parseJsonResponse<{ title: string; topic: string }>(await generateText(prompt, 0.3));
   } catch (error: any) {
     console.error("Metadata Generation Error:", error);
     return { title: "مادة دراسية جديدة", topic: "عام" };

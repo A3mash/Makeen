@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const apiKey = "your_api_key_here";
+const apiKey = process.env.GEMINI_API_KEY;
+if (!apiKey) throw new Error("Set GEMINI_API_KEY first.");
 const genAI = new GoogleGenerativeAI(apiKey);
 
 async function testModel(modelName) {

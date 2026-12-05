@@ -285,7 +285,7 @@ export default function MaterialUploadHub() {
             <div className="flex flex-col items-center py-16 text-center bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant">
               <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4">folder_off</span>
               <p className="text-on-surface font-bold text-lg mb-1">لا توجد مواد مضافة بعد</p>
-              <p className="text-on-surface-variant text-sm">ارفع ملفاً أو أضف رابط يوتيوب للبدء</p>
+              <p className="text-on-surface-variant text-sm">ارفع ملفاً للبدء</p>
             </div>
           ) : (
             Object.entries(groupedMaterials).map(([topic, topicMaterials]) => (

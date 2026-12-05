@@ -1,13 +1,31 @@
 {
-  "name": "-----",
+  "name": "makeen",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Makeen (مَكِين): an Arabic-first, offline-capable AI study companion with quizzes, gap remediation and spaced repetition.",
+  "license": "MIT",
+  "author": "Mohammed Salman",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/A3mash/Makeen.git"
+  },
+  "keywords": [
+    "education",
+    "arabic",
+    "rtl",
+    "spaced-repetition",
+    "pwa",
+    "gemini",
+    "react"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -16,8 +34,7 @@
     "pdfjs-dist": "^6.2.108",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
-    "youtube-transcript": "^1.3.1"
+    "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
@@ -33,6 +50,7 @@
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
     "vite-plugin-pwa": "^1.3.0",
+    "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
   }
 }
